@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <!-- Flows -->
+    <types>
+        <members>SLA_Escalation_Flow</members>
+        <members>Case_Assignment_Flow</members>
+        <name>Flow</name>
+    </types>
+
+    <!-- Notification Types -->
+    <types>
+        <members>SLA_Breach_Notification</members>
+        <name>CustomNotificationType</name>
+    </types>
+
+    <!-- Objects -->
+    <types>
+        <members>Case</members>
+        <members>Service_Request__c</members>
+        <name>CustomObject</name>
+    </types>
+
+    <!-- Layouts -->
+    <types>
+        <members>Case-Case Layout</members>
+        <members>Case-Case (Support) Layout</members>
+        <members>Service_Request__c-Service Request Layout</members>
+        <name>Layout</name>
+    </types>
+
+    <!-- Queues -->
+    <types>
+        <members>Billing_Support_Queue</members>
+        <members>General_Support_Queue</members>
+        <members>Technical_Support_Queue</members>
+        <name>Queue</name>
+    </types>
+
+    <version>64.0</version>
+</Package>
