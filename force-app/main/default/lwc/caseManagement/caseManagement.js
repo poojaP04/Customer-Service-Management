@@ -1,13 +1,19 @@
 
 import { LightningElement } from 'lwc';
+
 import getCases from '@salesforce/apex/CaseManagementController.getCases';
 import getCasesPage from '@salesforce/apex/CaseManagementController.getCasesPage';
 import updateCaseStatus from '@salesforce/apex/CaseManagementController.updateCaseStatus';
+import createCase from '@salesforce/apex/CaseManagementController.createCase';
+import updateCase from '@salesforce/apex/CaseManagementController.updateCase';
+import deleteCase from '@salesforce/apex/CaseManagementController.deleteCase';
+
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 
 const PAGE_SIZE = 50;
 
 export default class CaseManagement extends LightningElement {
+
     cases = [];
     suggestedCases = [];
     browseCases = [];
@@ -18,14 +24,42 @@ export default class CaseManagement extends LightningElement {
 
     isLoading = false;
     isLoadingMore = false;
+    isSaving = false;
+
     errorMessage;
     showSuggestions = false;
     isBrowseModalOpen = false;
     hasMoreCases = false;
     nextOffset = 0;
 
+    // Create/Edit modal
+    isCaseModalOpen = false;
+    isEditMode = false;
+    selectedCaseId;
+
+    subject = '';
+    description = '';
+    resolutionNotes = '';
+    priority = 'Medium';
+    status = 'New';
+    origin = 'Web';
+    accountId = null;
+    contactId = null;
+
+    // Delete confirmation
+    isDeleteConfirmOpen = false;
+    deleteCaseId;
+    deleteCaseSubject = '';
+
     statusOptions = [
         { label: 'All Statuses', value: 'All' },
+        { label: 'New', value: 'New' },
+        { label: 'Working', value: 'Working' },
+        { label: 'Escalated', value: 'Escalated' },
+        { label: 'Closed', value: 'Closed' }
+    ];
+
+    caseStatusOptions = [
         { label: 'New', value: 'New' },
         { label: 'Working', value: 'Working' },
         { label: 'Escalated', value: 'Escalated' },
@@ -39,11 +73,24 @@ export default class CaseManagement extends LightningElement {
         { label: 'Low', value: 'Low' }
     ];
 
+    casePriorityOptions = [
+        { label: 'High', value: 'High' },
+        { label: 'Medium', value: 'Medium' },
+        { label: 'Low', value: 'Low' }
+    ];
+
+    originOptions = [
+        { label: 'Web', value: 'Web' },
+        { label: 'Phone', value: 'Phone' },
+        { label: 'Email', value: 'Email' }
+    ];
+
     connectedCallback() {
         this.loadCases();
     }
 
-    // Load the first page or reset results after a search/filter change.
+    // LOAD CASES
+
     async loadCases() {
         this.isLoading = true;
         this.errorMessage = undefined;
@@ -62,17 +109,19 @@ export default class CaseManagement extends LightningElement {
             this.cases = results || [];
             this.nextOffset = this.cases.length;
             this.hasMoreCases = this.cases.length === PAGE_SIZE;
+
         } catch (error) {
             this.cases = [];
             this.errorMessage =
                 error?.body?.message || 'Unable to load Cases.';
+
             this.showToast('Error', this.errorMessage, 'error');
+
         } finally {
             this.isLoading = false;
         }
     }
 
-    // Append the next page to the existing results.
     async handleLoadMore() {
         if (this.isLoadingMore || !this.hasMoreCases) {
             return;
@@ -90,21 +139,25 @@ export default class CaseManagement extends LightningElement {
             });
 
             const newCases = results || [];
+
             this.cases = [...this.cases, ...newCases];
             this.nextOffset += newCases.length;
             this.hasMoreCases = newCases.length === PAGE_SIZE;
+
         } catch (error) {
             this.showToast(
                 'Error',
                 error?.body?.message || 'Unable to load more Cases.',
                 'error'
             );
+
         } finally {
             this.isLoadingMore = false;
         }
     }
 
-    // Search suggestions
+    // SEARCH AND SUGGESTIONS
+
     handleSearchChange(event) {
         this.searchKey = event.target.value;
         this.loadSuggestions();
@@ -125,6 +178,7 @@ export default class CaseManagement extends LightningElement {
 
             this.suggestedCases = (results || []).slice(0, 10);
             this.showSuggestions = true;
+
         } catch (error) {
             this.suggestedCases = [];
             this.showSuggestions = false;
@@ -152,10 +206,12 @@ export default class CaseManagement extends LightningElement {
         this.statusFilter = 'All';
         this.priorityFilter = 'All';
         this.showSuggestions = false;
+
         this.loadCases();
     }
 
-    // Browse Cases modal
+    // BROWSE CASES
+
     async handleBrowseCases() {
         this.isLoading = true;
         this.showSuggestions = false;
@@ -169,12 +225,14 @@ export default class CaseManagement extends LightningElement {
 
             this.browseCases = results || [];
             this.isBrowseModalOpen = true;
+
         } catch (error) {
             this.showToast(
                 'Error',
                 error?.body?.message || 'Unable to browse Cases.',
                 'error'
             );
+
         } finally {
             this.isLoading = false;
         }
@@ -199,10 +257,12 @@ export default class CaseManagement extends LightningElement {
         this.priorityFilter = 'All';
         this.showSuggestions = false;
         this.isBrowseModalOpen = false;
+
         this.loadCases();
     }
 
-    // Filters
+    // FILTERS
+
     handleStatusChange(event) {
         this.statusFilter = event.detail.value;
         this.loadCases();
@@ -218,15 +278,48 @@ export default class CaseManagement extends LightningElement {
         this.statusFilter = 'All';
         this.priorityFilter = 'All';
         this.showSuggestions = false;
+
         this.loadCases();
     }
 
-    // Update Case status
+    // UPDATE CASE STATUS
+    // Closing a Case opens the edit form so Resolution Notes can be entered.
+
     async handleStatusUpdate(event) {
-        const caseId = event.target.dataset.id;
+        const caseId = event.currentTarget.dataset.id;
         const newStatus = event.detail.value;
 
         if (!caseId || !newStatus || newStatus === 'All') {
+            return;
+        }
+
+        const selectedCase = this.cases.find(
+            caseRecord => caseRecord.Id === caseId
+        );
+
+        if (!selectedCase) {
+            return;
+        }
+
+        if (newStatus === 'Closed') {
+            this.selectedCaseId = selectedCase.Id;
+            this.subject = selectedCase.Subject || '';
+            this.description = selectedCase.Description || '';
+            this.resolutionNotes =
+                selectedCase.Resolution_Notes__c || '';
+            this.priority = selectedCase.Priority || 'Medium';
+            this.status = 'Closed';
+            this.origin = selectedCase.Origin || 'Web';
+
+            this.isEditMode = true;
+            this.isCaseModalOpen = true;
+
+            this.showToast(
+                'Action required',
+                'Please enter Resolution Notes before closing this Case.',
+                'info'
+            );
+
             return;
         }
 
@@ -245,22 +338,253 @@ export default class CaseManagement extends LightningElement {
             );
 
             await this.loadCases();
+
         } catch (error) {
             this.showToast(
                 'Error',
                 error?.body?.message || 'Unable to update Case status.',
                 'error'
             );
+
         } finally {
             this.isLoading = false;
         }
     }
 
+    // CREATE CASE
+
+    handleNewCase() {
+        this.resetForm();
+        this.isEditMode = false;
+        this.isCaseModalOpen = true;
+    }
+
+    // EDIT CASE
+
+    handleEditCase(event) {
+        const caseId = event.currentTarget.dataset.id;
+
+        const selectedCase = this.cases.find(
+            caseRecord => caseRecord.Id === caseId
+        );
+
+        if (!selectedCase) {
+            return;
+        }
+
+        this.selectedCaseId = selectedCase.Id;
+        this.subject = selectedCase.Subject || '';
+        this.description = selectedCase.Description || '';
+        this.resolutionNotes =
+            selectedCase.Resolution_Notes__c || '';
+        this.priority = selectedCase.Priority || 'Medium';
+        this.status = selectedCase.Status || 'New';
+        this.origin = selectedCase.Origin || 'Web';
+
+        this.isEditMode = true;
+        this.isCaseModalOpen = true;
+    }
+
+    // FORM HANDLING
+
+    handleFormChange(event) {
+        const fieldName = event.target.dataset.field;
+
+        if (fieldName) {
+            this[fieldName] = event.target.value;
+        }
+    }
+
+    handleAccountChange(event) {
+        this.accountId = event.detail.recordId;
+    }
+
+    handleContactChange(event) {
+        this.contactId = event.detail.recordId;
+    }
+
+    handleCloseCaseModal() {
+        if (this.isSaving) {
+            return;
+        }
+
+        this.isCaseModalOpen = false;
+        this.resetForm();
+    }
+
+    resetForm() {
+        this.selectedCaseId = null;
+        this.subject = '';
+        this.description = '';
+        this.resolutionNotes = '';
+        this.priority = 'Medium';
+        this.status = 'New';
+        this.origin = 'Web';
+        this.accountId = null;
+        this.contactId = null;
+        this.isEditMode = false;
+    }
+
+    // SAVE CASE: CREATE OR UPDATE
+
+    async handleSaveCase() {
+        const inputs = [
+            ...this.template.querySelectorAll(
+                '[data-required="true"]'
+            )
+        ];
+
+        const isValid = inputs.reduce(
+            (valid, input) => {
+                input.reportValidity();
+                return valid && input.checkValidity();
+            },
+            true
+        );
+
+        if (!isValid) {
+            return;
+        }
+
+        if (
+            this.status === 'Closed' &&
+            !this.resolutionNotes?.trim()
+        ) {
+            this.showToast(
+                'Validation Error',
+                'Resolution Notes are required to close a Case.',
+                'error'
+            );
+            return;
+        }
+
+        this.isSaving = true;
+
+        try {
+            if (this.isEditMode) {
+                await updateCase({
+                    caseId: this.selectedCaseId,
+                    subject: this.subject,
+                    description: this.description,
+                    resolutionNotes: this.resolutionNotes,
+                    priority: this.priority,
+                    status: this.status,
+                    origin: this.origin
+                });
+
+                this.showToast(
+                    'Success',
+                    'Case updated successfully.',
+                    'success'
+                );
+
+            } else {
+                await createCase({
+                    subject: this.subject,
+                    description: this.description,
+                    resolutionNotes: this.resolutionNotes,
+                    priority: this.priority,
+                    origin: this.origin,
+                    status: this.status,
+                    accountId: this.accountId,
+                    contactId: this.contactId
+                });
+
+                this.showToast(
+                    'Success',
+                    'Case created successfully.',
+                    'success'
+                );
+            }
+
+            this.isCaseModalOpen = false;
+            this.resetForm();
+
+            await this.loadCases();
+
+        } catch (error) {
+            this.showToast(
+                'Error',
+                error?.body?.message || 'Unable to save Case.',
+                'error'
+            );
+
+        } finally {
+            this.isSaving = false;
+        }
+    }
+
+    // DELETE CASE
+
+    handleDeleteCase(event) {
+        const caseId = event.currentTarget.dataset.id;
+
+        const selectedCase = this.cases.find(
+            caseRecord => caseRecord.Id === caseId
+        );
+
+        if (!selectedCase) {
+            return;
+        }
+
+        this.deleteCaseId = selectedCase.Id;
+        this.deleteCaseSubject = selectedCase.Subject;
+        this.isDeleteConfirmOpen = true;
+    }
+
+    handleCancelDelete() {
+        this.isDeleteConfirmOpen = false;
+        this.deleteCaseId = null;
+        this.deleteCaseSubject = '';
+    }
+
+    async handleConfirmDelete() {
+        if (!this.deleteCaseId) {
+            return;
+        }
+
+        this.isSaving = true;
+
+        try {
+            await deleteCase({
+                caseId: this.deleteCaseId
+            });
+
+            this.showToast(
+                'Success',
+                'Case deleted successfully.',
+                'success'
+            );
+
+            this.handleCancelDelete();
+
+            await this.loadCases();
+
+        } catch (error) {
+            this.showToast(
+                'Error',
+                error?.body?.message || 'Unable to delete Case.',
+                'error'
+            );
+
+        } finally {
+            this.isSaving = false;
+        }
+    }
+
+    // TOAST
+
     showToast(title, message, variant) {
         this.dispatchEvent(
-            new ShowToastEvent({ title, message, variant })
+            new ShowToastEvent({
+                title,
+                message,
+                variant
+            })
         );
     }
+
+    // GETTERS
 
     get hasCases() {
         return this.cases.length > 0;
@@ -283,6 +607,18 @@ export default class CaseManagement extends LightningElement {
     }
 
     get allCasesLoaded() {
-         return this.cases.length > 0 && !this.hasMoreCases;
+        return this.cases.length > 0 && !this.hasMoreCases;
+    }
+
+    get modalTitle() {
+        return this.isEditMode ? 'Edit Case' : 'Create New Case';
+    }
+
+    get saveButtonLabel() {
+        return this.isEditMode ? 'Update Case' : 'Create Case';
+    }
+
+    get isCreateMode() {
+        return !this.isEditMode;
     }
 }

@@ -210,21 +210,20 @@ private class CaseManagementControllerTest {
         Test.startTest();
 
         Id createdCaseId =
-            CaseManagementController.createCase(
-                'New API Case',
+            CaseManagementController.createCase('New API Case',
                 'Created through Apex controller',
+                'Notes for test',
                 'Medium',
                 'Web',
                 'New',
                 testAccount.Id,
-                null
-            );
+                null);
 
         Test.stopTest();
 
         Case createdCase = [
             SELECT Id, Subject, Description, Priority,
-                   Origin, Status, AccountId
+                   Origin, Status, AccountId, Resolution_Notes__c
             FROM Case
             WHERE Id = :createdCaseId
         ];
@@ -237,6 +236,7 @@ private class CaseManagementControllerTest {
         System.assertEquals('Medium', createdCase.Priority);
         System.assertEquals('Web', createdCase.Origin);
         System.assertEquals(testAccount.Id, createdCase.AccountId);
+        System.assertEquals('Notes for test', createdCase.Resolution_Notes__c);
     }
 
     @IsTest
@@ -245,15 +245,14 @@ private class CaseManagementControllerTest {
         Test.startTest();
 
         Id createdCaseId =
-            CaseManagementController.createCase(
-                'Default Value Case',
+            CaseManagementController.createCase('Default Value Case',
                 'Testing default values',
+                'Notes for test',
                 null,
                 'Web',
                 null,
                 null,
-                null
-            );
+                null);
 
         Test.stopTest();
 
@@ -274,15 +273,14 @@ private class CaseManagementControllerTest {
 
         try {
 
-            CaseManagementController.createCase(
-                '',
+            CaseManagementController.createCase('',
                 'Test Description',
+                'Notes for test',
                 'Medium',
                 'Web',
                 'New',
                 null,
-                null
-            );
+                null);
 
             System.assert(
                 false,
@@ -304,15 +302,14 @@ private class CaseManagementControllerTest {
 
         try {
 
-            CaseManagementController.createCase(
-                'Test Case',
+            CaseManagementController.createCase('Test Case',
                 'Test Description',
+                'Notes for test',
                 'Medium',
                 '',
                 'New',
                 null,
-                null
-            );
+                null);
 
             System.assert(
                 false,
@@ -343,20 +340,19 @@ private class CaseManagementControllerTest {
 
         Test.startTest();
 
-        CaseManagementController.updateCase(
-            testCase.Id,
+        CaseManagementController.updateCase(testCase.Id,
             'Updated Billing Inquiry',
             'Updated case description',
+            'Notes for test',
             'Medium',
             'Working',
-            'Web'
-        );
+            'Web');
 
         Test.stopTest();
 
         Case updatedCase = [
             SELECT Subject, Description, Priority,
-                   Status, Origin
+                   Status, Origin, Resolution_Notes__c
             FROM Case
             WHERE Id = :testCase.Id
         ];
@@ -372,6 +368,7 @@ private class CaseManagementControllerTest {
         System.assertEquals('Medium', updatedCase.Priority);
         System.assertEquals('Working', updatedCase.Status);
         System.assertEquals('Web', updatedCase.Origin);
+        System.assertEquals('Notes for test', updatedCase.Resolution_Notes__c);
     }
 
     @IsTest
@@ -381,14 +378,13 @@ private class CaseManagementControllerTest {
 
         try {
 
-            CaseManagementController.updateCase(
-                null,
+            CaseManagementController.updateCase(null,
                 'Updated Subject',
                 'Description',
+                'Notes for test',
                 'Medium',
                 'Working',
-                'Web'
-            );
+                'Web');
 
             System.assert(
                 false,
@@ -417,14 +413,13 @@ private class CaseManagementControllerTest {
 
         try {
 
-            CaseManagementController.updateCase(
-                testCase.Id,
+            CaseManagementController.updateCase(testCase.Id,
                 '',
                 'Description',
+                'Notes for test',
                 'Medium',
                 'Working',
-                'Web'
-            );
+                'Web');
 
             System.assert(
                 false,
@@ -453,14 +448,13 @@ private class CaseManagementControllerTest {
 
         try {
 
-            CaseManagementController.updateCase(
-                testCase.Id,
+            CaseManagementController.updateCase(testCase.Id,
                 'Updated Subject',
                 'Description',
+                'Notes for test',
                 '',
                 'Working',
-                'Web'
-            );
+                'Web');
 
             System.assert(
                 false,
@@ -611,4 +605,85 @@ private class CaseManagementControllerTest {
 
         Test.stopTest();
     }
+    // =====================================================
+    // RESOLUTION NOTES / CLOSED CASE TESTS
+    // =====================================================
+
+    @IsTest
+    static void testCreateClosedCaseWithResolutionNotes() {
+        Test.startTest();
+        Id caseId = CaseManagementController.createCase(
+            'Resolved during intake',
+            'Customer issue resolved',
+            'Confirmed resolution with customer',
+            'Medium',
+            'Web',
+            'Closed',
+            null,
+            null
+        );
+        Test.stopTest();
+
+        Case result = [
+            SELECT Status, Resolution_Notes__c
+            FROM Case
+            WHERE Id = :caseId
+            LIMIT 1
+        ];
+        System.assertEquals('Closed', result.Status);
+        System.assertEquals(
+            'Confirmed resolution with customer',
+            result.Resolution_Notes__c
+        );
+    }
+
+    @IsTest
+    static void testUpdateCaseToClosedWithResolutionNotes() {
+        Case existing = [
+            SELECT Id FROM Case WHERE Subject = 'Technical issue' LIMIT 1
+        ];
+        Test.startTest();
+        CaseManagementController.updateCase(
+            existing.Id,
+            'Technical issue resolved',
+            'Fixed configuration',
+            'Customer confirmed the fix',
+            'Medium',
+            'Closed',
+            'Web'
+        );
+        Test.stopTest();
+
+        Case result = [
+            SELECT Status, Resolution_Notes__c
+            FROM Case WHERE Id = :existing.Id LIMIT 1
+        ];
+        System.assertEquals('Closed', result.Status);
+        System.assertEquals('Customer confirmed the fix', result.Resolution_Notes__c);
+    }
+
+    @IsTest
+    static void testCannotCloseCaseWithoutResolutionNotes() {
+        Case existing = [
+            SELECT Id FROM Case WHERE Subject = 'Technical issue' LIMIT 1
+        ];
+        Boolean rejected = false;
+        Test.startTest();
+        try {
+            CaseManagementController.updateCase(
+                existing.Id,
+                'Technical issue',
+                'Attempting to close without notes',
+                null,
+                'Medium',
+                'Closed',
+                'Web'
+            );
+        } catch (Exception expectedException) {
+            rejected = true;
+        }
+        Test.stopTest();
+        System.assert(rejected, 'Closing without resolution notes must fail.');
+    }
+
 }

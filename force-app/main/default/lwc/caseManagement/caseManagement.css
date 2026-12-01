@@ -41,3 +41,11 @@
 .browse-case-row:hover {
     background-color: #f3f3f3;
 }
+
+.delete-modal {
+    max-width: 32rem;
+}
+
+lightning-button-icon {
+    --slds-c-icon-color-foreground-default: #444444;
+}

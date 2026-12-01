@@ -5,29 +5,17 @@ public with sharing class CaseManagementController {
     private static final Integer MAX_PAGE_SIZE = 100;
     private static final Integer MAX_OFFSET = 2000;
 
-    // =====================================================
     // READ: GET ALL CASES
-    // =====================================================
-
     @AuraEnabled(cacheable=true)
     public static List<Case> getCases(
         String searchKey,
         String statusFilter,
         String priorityFilter
     ) {
-        return queryCases(
-            searchKey,
-            statusFilter,
-            priorityFilter,
-            200,
-            0
-        );
+        return queryCases(searchKey, statusFilter, priorityFilter, 200, 0);
     }
 
-    // =====================================================
     // READ: GET PAGINATED CASES
-    // =====================================================
-
     @AuraEnabled(cacheable=true)
     public static List<Case> getCasesPage(
         String searchKey,
@@ -37,12 +25,10 @@ public with sharing class CaseManagementController {
         Integer offsetValue
     ) {
         Integer safePageSize = pageSize == null
-            ? DEFAULT_PAGE_SIZE
-            : pageSize;
+            ? DEFAULT_PAGE_SIZE : pageSize;
 
         Integer safeOffset = offsetValue == null
-            ? 0
-            : offsetValue;
+            ? 0 : offsetValue;
 
         if (safePageSize < 1) {
             safePageSize = DEFAULT_PAGE_SIZE;
@@ -58,8 +44,7 @@ public with sharing class CaseManagementController {
 
         if (safeOffset > MAX_OFFSET) {
             throw new AuraHandledException(
-                'The maximum pagination offset is 2000. ' +
-                'Please refine your search.'
+                'The maximum pagination offset is 2000. Please refine your search.'
             );
         }
 
@@ -72,10 +57,7 @@ public with sharing class CaseManagementController {
         );
     }
 
-    // =====================================================
     // SHARED QUERY LOGIC
-    // =====================================================
-
     private static List<Case> queryCases(
         String searchKey,
         String statusFilter,
@@ -88,24 +70,19 @@ public with sharing class CaseManagementController {
             '%';
 
         String queryString =
-            'SELECT Id, CaseNumber, Subject, Status, Priority, ' +
-            'Origin, Type, CreatedDate, LastModifiedDate, ' +
-            'Owner.Name, Account.Name, Contact.Name, ' +
-            'Category__c, SLA_Status__c, Escalation_Status__c, ' +
-            'Resolution_Date__c ' +
+            'SELECT Id, CaseNumber, Subject, Description, ' +
+            'Resolution_Notes__c, Status, Priority, Origin, Type, ' +
+            'CreatedDate, LastModifiedDate, Owner.Name, ' +
+            'Account.Name, Contact.Name, Category__c, ' +
+            'SLA_Status__c, Escalation_Status__c, Resolution_Date__c ' +
             'FROM Case ' +
-            'WHERE (CaseNumber LIKE :searchTerm ' +
-            'OR Subject LIKE :searchTerm)';
+            'WHERE (CaseNumber LIKE :searchTerm OR Subject LIKE :searchTerm)';
 
-        if (!String.isBlank(statusFilter) &&
-            statusFilter != 'All') {
-
+        if (!String.isBlank(statusFilter) && statusFilter != 'All') {
             queryString += ' AND Status = :statusFilter';
         }
 
-        if (!String.isBlank(priorityFilter) &&
-            priorityFilter != 'All') {
-
+        if (!String.isBlank(priorityFilter) && priorityFilter != 'All') {
             queryString += ' AND Priority = :priorityFilter';
         }
 
@@ -113,20 +90,15 @@ public with sharing class CaseManagementController {
             ' ORDER BY LastModifiedDate DESC, Id DESC' +
             ' LIMIT :pageSize OFFSET :offsetValue';
 
-        return Database.query(
-            queryString,
-            AccessLevel.USER_MODE
-        );
+        return Database.query(queryString, AccessLevel.USER_MODE);
     }
 
-    // =====================================================
-    // CREATE: CREATE A NEW CASE
-    // =====================================================
-
+    // CREATE CASE
     @AuraEnabled
     public static Id createCase(
         String subject,
         String description,
+        String resolutionNotes,
         String priority,
         String origin,
         String status,
@@ -134,76 +106,56 @@ public with sharing class CaseManagementController {
         Id contactId
     ) {
         if (String.isBlank(subject)) {
-            throw new AuraHandledException(
-                'Case Subject is required.'
-            );
+            throw new AuraHandledException('Case Subject is required.');
         }
 
         if (String.isBlank(origin)) {
-            throw new AuraHandledException(
-                'Case Origin is required.'
-            );
+            throw new AuraHandledException('Case Origin is required.');
         }
 
         Case newCase = new Case(
             Subject = subject.trim(),
             Description = description,
-            Priority = String.isBlank(priority)
-                ? 'Medium'
-                : priority,
+            Resolution_Notes__c = resolutionNotes,
+            Priority = String.isBlank(priority) ? 'Medium' : priority,
             Origin = origin,
-            Status = String.isBlank(status)
-                ? 'New'
-                : status,
+            Status = String.isBlank(status) ? 'New' : status,
             AccountId = accountId,
             ContactId = contactId
         );
 
         try {
-            Database.insert(
-                newCase,
-                AccessLevel.USER_MODE
-            );
-
+            Database.insert(newCase, AccessLevel.USER_MODE);
             return newCase.Id;
-
         } catch (DmlException e) {
             throw new AuraHandledException(
-                'Unable to create Case: ' +
-                e.getDmlMessage(0)
+                'Unable to create Case: ' + e.getDmlMessage(0)
             );
         }
     }
 
-    // =====================================================
-    // UPDATE: UPDATE CASE DETAILS
-    // =====================================================
-
+    // UPDATE CASE DETAILS
     @AuraEnabled
     public static void updateCase(
         Id caseId,
         String subject,
         String description,
+        String resolutionNotes,
         String priority,
         String status,
         String origin
     ) {
         if (caseId == null) {
-            throw new AuraHandledException(
-                'Case ID is required.'
-            );
+            throw new AuraHandledException('Case ID is required.');
         }
 
         if (String.isBlank(subject)) {
-            throw new AuraHandledException(
-                'Case Subject is required.'
-            );
+            throw new AuraHandledException('Case Subject is required.');
         }
 
         if (String.isBlank(priority) ||
             String.isBlank(status) ||
             String.isBlank(origin)) {
-
             throw new AuraHandledException(
                 'Priority, Status and Origin are required.'
             );
@@ -213,29 +165,22 @@ public with sharing class CaseManagementController {
             Id = caseId,
             Subject = subject.trim(),
             Description = description,
+            Resolution_Notes__c = resolutionNotes,
             Priority = priority,
             Status = status,
             Origin = origin
         );
 
         try {
-            Database.update(
-                caseToUpdate,
-                AccessLevel.USER_MODE
-            );
-
+            Database.update(caseToUpdate, AccessLevel.USER_MODE);
         } catch (DmlException e) {
             throw new AuraHandledException(
-                'Unable to update Case: ' +
-                e.getDmlMessage(0)
+                'Unable to update Case: ' + e.getDmlMessage(0)
             );
         }
     }
 
-    // =====================================================
-    // UPDATE: UPDATE CASE STATUS ONLY
-    // =====================================================
-
+    // UPDATE CASE STATUS ONLY
     @AuraEnabled
     public static void updateCaseStatus(
         Id caseId,
@@ -251,7 +196,6 @@ public with sharing class CaseManagementController {
 
         for (Schema.PicklistEntry entry :
             Case.Status.getDescribe().getPicklistValues()) {
-
             if (entry.isActive()) {
                 validStatuses.add(entry.getValue());
             }
@@ -267,7 +211,6 @@ public with sharing class CaseManagementController {
             !Case.SObjectType.getDescribe().isUpdateable() ||
             !Case.Status.getDescribe().isAccessible() ||
             !Case.Status.getDescribe().isUpdateable()) {
-
             throw new AuraHandledException(
                 'You do not have permission to update Case status.'
             );
@@ -290,39 +233,23 @@ public with sharing class CaseManagementController {
         Case caseToUpdate = matchingCases[0];
         caseToUpdate.Status = newStatus;
 
-        Database.update(
-            caseToUpdate,
-            AccessLevel.USER_MODE
-        );
+        Database.update(caseToUpdate, AccessLevel.USER_MODE);
     }
 
-    // =====================================================
-    // DELETE: DELETE A CASE
-    // =====================================================
-
+    // DELETE CASE
     @AuraEnabled
     public static void deleteCase(Id caseId) {
-
         if (caseId == null) {
-            throw new AuraHandledException(
-                'Case ID is required.'
-            );
+            throw new AuraHandledException('Case ID is required.');
         }
 
-        Case caseToDelete = new Case(
-            Id = caseId
-        );
+        Case caseToDelete = new Case(Id = caseId);
 
         try {
-            Database.delete(
-                caseToDelete,
-                AccessLevel.USER_MODE
-            );
-
+            Database.delete(caseToDelete, AccessLevel.USER_MODE);
         } catch (DmlException e) {
             throw new AuraHandledException(
-                'Unable to delete Case: ' +
-                e.getDmlMessage(0)
+                'Unable to delete Case: ' + e.getDmlMessage(0)
             );
         }
     }
