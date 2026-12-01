@@ -149,6 +149,46 @@ Customer-Service-Management/
 - Additional automated test scenarios.
 - Improved reporting and dashboards.
 
+## Application Screenshots
+
+### Case Management Interface
+
+**1. Case Management Dashboard**
+
+![Case Management Home](07-Screenshots/01-Case-Management-Home.png)
+
+**2. Create New Case**
+
+![New Case Form](07-Screenshots/02-New-Case-Form.png)
+
+**3. Edit Case**
+
+![Edit Case Form](07-Screenshots/03-Edit-Case-Form.png)
+
+**4. Case Search and Filters**
+
+![Case Search and Filters](07-Screenshots/04-Case-Search-and-Filters.png)
+
+### SLA Management and Queue Assignment
+
+**5. SLA and Queue Assignment**
+
+![SLA and Queue Assignment](07-Screenshots/05-SLA-and-Queue-Assignment.png)
+
+### Case Resolution and Validation
+
+**6. Case Closure Validation**
+
+![Case Closure Validation](07-Screenshots/06-Case-Closure-Validation.png)
+
+**7. Successful Case Closure – Edit Form**
+
+![Successful Case Closure Form](07-Screenshots/07-Successful-Case-Closure.png)
+
+**8. Successful Case Closure – Confirmation**
+
+![Successful Case Closure Confirmation](07-Screenshots/08-Successful-Case-Closure_Success.png)
+
 ## Author
 
 **Pooja Parvekar**
