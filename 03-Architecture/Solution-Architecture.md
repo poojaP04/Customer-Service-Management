@@ -1,5 +1,7 @@
 # Solution Architecture
 
+![Customer Service Management Architecture](Solution-Architecture-Diagram.png)
+
 ## 1. Document Overview
 
 **Project:** Customer Service & Case Management Platform
