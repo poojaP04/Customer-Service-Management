@@ -1,89 +1,167 @@
 # Customer Service & Case Management Platform
 
-A Salesforce Service Cloud project built to streamline customer support operations through automated Case management, queue assignment, SLA tracking, escalation, and a custom Lightning Web Component interface.
+A Salesforce Service Cloud application designed to streamline customer support operations through automated Case management, queue assignment, SLA tracking, escalation, and a custom Lightning Web Component interface.
 
-## Project Overview
+![Salesforce](https://img.shields.io/badge/Salesforce-Service%20Cloud-00A1E0)
+![Apex](https://img.shields.io/badge/Backend-Apex-1798C1)
+![LWC](https://img.shields.io/badge/Frontend-LWC-6B5CE7)
+![Automation](https://img.shields.io/badge/Automation-Flows-orange)
+![GitHub](https://img.shields.io/badge/Version%20Control-GitHub-181717)
 
-The Customer Service & Case Management Platform helps support teams manage customer Cases throughout their lifecycle, from creation and assignment to resolution and closure.
+---
 
-The solution combines Salesforce configuration, Apex, Lightning Web Components (LWC), and automation using Record-Triggered and Scheduled Flows.
+## 1. Project Overview
 
-## Key Features
+The Customer Service & Case Management Platform is a Salesforce Service Cloud project that helps support teams manage customer service requests throughout their lifecycle, from Case creation and assignment to resolution and closure.
 
-### 1. Case Management
+The solution combines Salesforce configuration, Apex programming, Lightning Web Components (LWC), Record-Triggered Flows, and Scheduled Flows to automate support processes and improve Case visibility.
+
+### Solution Architecture
+
+![Customer Service Management Architecture](03-Architecture/Solution-Architecture-Diagram.png)
+
+For detailed technical information, see [Solution Architecture](03-Architecture/Solution-Architecture.md).
+
+---
+
+## 2. Key Features
+
+### 2.1 Case Management
+
 - Create, view, edit, search, and delete Cases.
+- Search Cases using Case Number or Subject.
 - Filter Cases by Status and Priority.
-- View additional records using pagination and Load More.
+- Display Cases using pagination and Load More functionality.
 - Manage Resolution Notes during Case updates and closure.
+- Update Case Status through the custom interface.
 
-### 2. Automated Case Assignment
-- Automatically assign Cases to support queues based on Service Category.
-- Configured support queues:
-  - Technical Support
-  - Billing Support
-  - General Support
+### 2.2 Automated Case Assignment
 
-### 3. SLA Management
-Priority-based SLA targets:
+Implemented automated Case assignment using Record-Triggered Flows.
 
-| Priority | SLA Target |
+Cases are routed to support queues based on Service Category.
+
+**Configured support queues:**
+- Technical Support Queue
+- Billing Support Queue
+- General Support Queue
+
+### 2.3 SLA Management
+
+Implemented priority-based SLA targets.
+
+| Case Priority | SLA Target |
 |---|---:|
 | High | 4 hours |
 | Medium | 24 hours |
 | Low | 72 hours |
 
-- Automatically calculate SLA targets.
+Key capabilities:
+- Automatically calculate SLA targets based on Case Priority.
 - Track SLA status.
 - Identify SLA breaches.
-- Support automated escalation.
+- Support automated SLA escalation.
+- Track Case resolution against SLA targets.
 
-### 4. Case Resolution
+### 2.4 Case Resolution Management
+
 - Track Case Resolution Date.
-- Validate mandatory Resolution Notes before Case closure.
+- Enforce mandatory Resolution Notes before Case closure.
+- Validate Case closure using Salesforce Validation Rules.
 - Evaluate SLA achievement based on resolution time.
+- Track resolved and closed Cases.
 
-### 5. Custom Lightning Web Component
-Developed a custom Case Management interface using LWC with:
+### 2.5 Custom Lightning Web Component
+
+Developed a custom Case Management interface using Lightning Web Components.
+
+**Interface capabilities:**
 - Case listing and search.
 - Status and Priority filters.
-- Create and Edit forms.
-- Delete functionality.
-- Pagination.
+- Create Case form.
+- Edit Case form.
+- Delete Case functionality.
+- Pagination and Load More.
 - Resolution Notes management.
+- Case Status updates.
 
-### 6. Security
-- Configured a dedicated `Case Management User` Permission Set.
-- Configured Case object permissions.
-- Configured field-level security.
-- Added Apex Class Access.
-- Used sharing and user-mode security in Apex.
+### 2.6 Security Configuration
 
-## Technologies Used
+Configured Salesforce security components to demonstrate controlled access.
 
-- Salesforce Service Cloud
-- Apex Classes and Triggers
-- SOQL
-- Lightning Web Components (LWC)
-- Record-Triggered Flows
-- Scheduled Flows
-- Salesforce Queues
-- Validation Rules
-- Permission Sets and Field-Level Security
-- Salesforce CLI
-- Visual Studio Code
-- Git and GitHub
+- Dedicated `Case Management User` Permission Set.
+- Case Object Permissions.
+- Field-Level Security.
+- Apex Class Access.
+- Apex sharing and user-mode security.
 
-## Testing
+---
 
-- Apex test classes executed successfully.
-- 25 Apex tests passed with zero failures.
-- Tested Case creation, editing, deletion, searching, and filtering.
-- Verified queue assignment.
-- Verified priority-based SLA calculations.
-- Tested Case closure validation and Resolution Notes.
-- Verified LWC functionality and pagination.
+## 3. Salesforce Technologies Used
 
-## Project Setup
+| Category | Technologies |
+|---|---|
+| Platform | Salesforce Service Cloud |
+| Programming | Apex Classes, Apex Triggers |
+| Query Language | SOQL |
+| Frontend | Lightning Web Components (LWC) |
+| Automation | Record-Triggered Flows, Scheduled Flows |
+| Data Model | Standard and Custom Objects |
+| Assignment | Salesforce Queues |
+| Validation | Validation Rules |
+| Security | Permission Sets, Field-Level Security |
+| Development Tools | VS Code, Salesforce CLI |
+| Version Control | Git, GitHub |
+
+---
+
+## 4. Project Architecture and Documentation
+
+The project follows a structured development approach with separate documentation for requirements, architecture, development, testing, and deployment.
+
+- **Business Requirements:** Business objectives and process documentation.
+- **Functional Requirements:** Functional specifications, user stories, and acceptance criteria.
+- **Architecture:** Solution architecture, technical architecture, data model, and security model.
+- **Development:** Apex, Flows, LWC, and implementation planning.
+- **Testing:** Functional and Apex test scenarios.
+- **Deployment:** Setup and deployment instructions.
+
+---
+
+## 5. Testing
+
+### Apex Unit Testing
+
+Apex test execution completed successfully.
+
+| Test Metric | Result |
+|---|---:|
+| Total Apex Tests | 25 |
+| Passed | 25 |
+| Failed | 0 |
+
+### Functional Testing
+
+The following scenarios were manually verified:
+
+- Case creation, editing, and deletion.
+- Case search by Subject and Case Number.
+- Status and Priority filtering.
+- Combined filtering.
+- Pagination and Load More.
+- Automated queue assignment.
+- Priority-based SLA calculations.
+- SLA escalation automation.
+- Case closure validation.
+- Mandatory Resolution Notes.
+- Case Resolution Date tracking.
+- Custom LWC functionality.
+
+For detailed test scenarios, see [Test Scenarios](05-Testing/Test-Scenarios.md).
+
+---
+
+## 6. Project Setup and Deployment
 
 ### Prerequisites
 
@@ -112,44 +190,103 @@ code .
 sf org login web --alias ProjectOrg
 ```
 
-### Deploy the Project
+### Deploy Salesforce Metadata
 
 ```bash
 sf project deploy start --source-dir force-app --target-org ProjectOrg
 ```
 
-After deployment, configure the required Salesforce components and permissions, and activate the relevant Flows.
+### Run Apex Tests
 
-## Project Structure
+```bash
+sf apex run test --target-org ProjectOrg --result-format human
+```
+
+### Post-Deployment Configuration
+
+After deployment:
+
+1. Verify required objects and custom fields.
+2. Verify Salesforce queues.
+3. Activate the required Flows.
+4. Configure Permission Sets and Apex Class Access.
+5. Assign the required permissions to users.
+6. Verify the Lightning Web Component.
+7. Activate and configure the Case Management Lightning page.
+8. Execute functional test scenarios.
+
+For detailed instructions, see [Deployment Guide](06-Deployment/Deployment-Guide.md).
+
+---
+
+## 7. Project Structure
 
 ```text
 Customer-Service-Management/
 │
+├── 01-Business-Requirements/
+│   ├── BRD.md
+│   └── Business-Process.md
+│
+├── 02-Functional-Requirements/
+│   ├── Acceptance-Criteria.md
+│   ├── FRD.md
+│   └── User-Stories.md
+│
+├── 03-Architecture/
+│   ├── Data-Model.md
+│   ├── Security-Model.md
+│   ├── Solution-Architecture.md
+│   ├── Solution-Architecture-Diagram.png
+│   └── Technical-Architecture.md
+│
+├── 04-Development/
+│   ├── Apex/
+│   ├── Flows/
+│   ├── Integrations/
+│   ├── LWC/
+│   └── Implementation-Plan.md
+│
+├── 05-Testing/
+│   └── Test-Scenarios.md
+│
+├── 06-Deployment/
+│   └── Deployment-Guide.md
+│
+├── 07-Screenshots/
+│   └── Application Screenshots
+│
+├── config/
 ├── force-app/
 │   └── main/
 │       └── default/
+│           ├── applications/
+│           ├── aura/
 │           ├── classes/
-│           ├── triggers/
+│           ├── contentassets/
+│           ├── flexipages/
 │           ├── flows/
-│           ├── objects/
+│           ├── layouts/
 │           ├── lwc/
-│           └── queues/
+│           ├── notificationtypes/
+│           ├── objects/
+│           ├── permissionsets/
+│           ├── queues/
+│           ├── staticresources/
+│           ├── tabs/
+│           └── triggers/
 │
-├── 03-Architecture/
-│   └── Solution-Architecture.md
-│
+├── manifest/
+├── scripts/
 ├── sfdx-project.json
 └── README.md
 ```
 
-## Future Enhancements
+---
 
-- REST API integration.
-- Enhanced error handling and integration logging.
-- Additional automated test scenarios.
-- Improved reporting and dashboards.
+## 8. Application Screenshots
 
-## Application Screenshots
+The following screenshots demonstrate the application's main functionality.
 
 ### Case Management Interface
 
@@ -189,10 +326,25 @@ Customer-Service-Management/
 
 ![Successful Case Closure Confirmation](07-Screenshots/08-Successful-Case-Closure_Success.png)
 
-## Author
+---
+
+## 9. Future Enhancements
+
+- REST API integration with external systems.
+- Enhanced integration error handling and logging.
+- Additional automated test scenarios.
+- Enhanced reports and dashboards.
+- Extended Case analytics and monitoring.
+
+---
+
+## 10. Author
 
 **Pooja Parvekar**
 
 Salesforce Developer
 
-[GitHub Repository](https://github.com/poojaP04/Customer-Service-Management)
+**GitHub Repository:**  
+https://github.com/poojaP04/Customer-Service-Management
+
+**Project Domain:** Salesforce Service Cloud | Case Management | Automation | Apex | LWC
